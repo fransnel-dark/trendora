@@ -118,8 +118,24 @@ Dans GitHub → **Settings** → **Secrets and variables** → **Actions**, ajou
 - `SUPABASE_URL` — `https://ptlpuhayyuytnuyajyok.supabase.co`
 - `META_ACCESS_TOKEN` — quand tu l'auras (sans lui, pas de collecte réelle)
 
-Tu peux déclencher un passage à la main : onglet **Actions** → *Worker de
-collecte* → **Run workflow**.
+> **Le piège, déjà rencontré deux fois.** Dans `DATABASE_URL`, l'utilisateur
+> doit s'écrire `postgres.ptlpuhayyuytnuyajyok`, pas `postgres` tout seul. Le
+> pooler Supabase lit la référence du projet dans ce suffixe ; sans lui il ne
+> sait pas vers quelle base router et refuse la connexion avec
+> `password authentication failed`, même si le mot de passe est juste. Le
+> message trompe : ce n'est pas le mot de passe, c'est l'utilisateur.
+>
+> Le plus sûr est de copier la valeur depuis Render, où elle fonctionne déjà,
+> plutôt que de la retaper.
+
+Tu peux déclencher un passage à la main : onglet **Actions** → *Radar
+produits* → **Run workflow**.
+
+Le worker sort désormais en **code 1** dès qu'il n'a pas pu travailler : base
+injoignable, aucune boutique suivie, aucune boutique joignable, jeton Meta
+absent. Un passage vert veut donc dire qu'il a réellement relevé quelque
+chose — ce n'était pas le cas avant, et un worker vert qui ne faisait rien
+est passé inaperçu plusieurs heures.
 
 ---
 
