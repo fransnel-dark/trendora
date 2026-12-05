@@ -27,8 +27,24 @@ from __future__ import annotations
 import argparse
 import asyncio
 
+from sqlalchemy import func, select
+
 from app.database import SessionLocal
+from app.models import Ad
 from worker.collector import collect_once, seed_demo, seed_products
+
+
+async def _heartbeat(session) -> None:
+    """Interroge la base à chaque passage, avant toute collecte.
+
+    Deux raisons. D'abord garder le projet Supabase actif : le plan gratuit
+    met en pause après ~7 jours sans activité, et une collecte qui ne ramène
+    rien n'ouvre aucune connexion — le worker ne servirait alors pas de
+    garde-éveil. Ensuite donner un état visible dans le journal, même quand
+    rien n'est collecté.
+    """
+    total = await session.scalar(select(func.count()).select_from(Ad))
+    print(f"Base joignable — {total} publicité(s) actuellement en base.")
 
 
 def _split(csv: str | None) -> list[str] | None:
@@ -39,6 +55,8 @@ def _split(csv: str | None) -> list[str] | None:
 
 async def _run_once(args) -> None:
     async with SessionLocal() as session:
+        await _heartbeat(session)
+
         if args.seed_products:
             stats = await seed_products(session)
             print(stats.as_table())
@@ -58,6 +76,12 @@ async def _run_once(args) -> None:
             limit_per_query=args.limit,
         )
     print(stats.as_table())
+    if stats.fetched == 0:
+        print(
+            "\n[!] Aucune publicité récupérée. Cause la plus probable : "
+            "META_ACCESS_TOKEN absent, donc le fallback web (non implémenté) "
+            "a été utilisé. Renseignez le token pour une collecte réelle."
+        )
 
 
 async def _run_loop(args) -> None:
