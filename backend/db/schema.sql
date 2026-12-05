@@ -144,7 +144,13 @@ create table if not exists shopify_stores (
   product_count   integer,
   best_sellers    jsonb default '[]'::jsonb,      -- estimation heuristique
   analyzed_at     timestamptz not null default now(),
-  raw             jsonb
+  raw             jsonb,
+  -- Annuaire : boutiques parcourues périodiquement par le worker
+  country         text,
+  is_tracked      boolean not null default false,
+  tracked_at      timestamptz,
+  last_crawled_at timestamptz,
+  crawl_count     integer not null default 0
 );
 
 create table if not exists shopify_products (
@@ -159,8 +165,24 @@ create table if not exists shopify_products (
   position        integer,                       -- rang dans la collection (signal best-seller)
   variants_count  integer,
   published_at    timestamptz,
-  created_at      timestamptz not null default now()
+  created_at      timestamptz not null default now(),
+  -- Série temporelle compressée en compteurs (voir migration 003)
+  product_key     text,                          -- titre normalisé, pour le recoupement inter-boutiques
+  first_seen_at   date,
+  last_seen_at    date,
+  crawl_count     integer not null default 0,
+  featured_count  integer not null default 0,    -- passages où le produit était en page d'accueil
+  variants_first  integer,                       -- variantes au premier repérage (mesure la croissance)
+  winning_score   integer,
+  confidence      text,
+  africa_potential integer,
+  signals         jsonb default '{}'::jsonb,
+  updated_at      timestamptz not null default now()
 );
+create unique index if not exists uniq_store_product on shopify_products (store_id, handle);
+create index if not exists idx_sp_score on shopify_products (winning_score desc nulls last);
+create index if not exists idx_sp_key on shopify_products (product_key);
+create index if not exists idx_stores_tracked on shopify_stores (is_tracked) where is_tracked;
 create index if not exists idx_shopify_products_store on shopify_products (store_id);
 
 -- ----------------------------------------------------------------------------

@@ -1,6 +1,6 @@
-# Collecte planifiée des publicités.
+# Radar produits : parcours planifié des boutiques Shopify suivies.
 # Les cron jobs sont payants sur Render : on utilise GitHub Actions, gratuit.
-name: Worker de collecte
+name: Radar produits
 
 on:
   schedule:
@@ -19,9 +19,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Lancer la collecte
+      - name: Parcourir les boutiques suivies
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
-        run: python -m worker.run --once
+        run: python -m worker.run --crawl-stores

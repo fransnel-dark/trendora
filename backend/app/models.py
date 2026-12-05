@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Date,
     DateTime,
     ForeignKey,
@@ -113,6 +114,47 @@ class ShopifyStore(Base):
     best_sellers: Mapped[list] = mapped_column(JSONB, default=list)
     analyzed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     raw: Mapped[dict | None] = mapped_column(JSONB)
+    # Annuaire : boutiques parcourues périodiquement par le worker
+    country: Mapped[str | None] = mapped_column(Text)
+    is_tracked: Mapped[bool] = mapped_column(Boolean, default=False)
+    tracked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_crawled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    crawl_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ShopifyProduct(Base):
+    """Un produit d'une boutique suivie, enrichi à chaque passage du worker.
+
+    La série temporelle est compressée en compteurs (first/last_seen_at,
+    crawl_count, featured_count, variants_first) plutôt que stockée en
+    snapshots : largement suffisant pour les signaux du radar, et tenable
+    sur le plan gratuit de Supabase.
+    """
+    __tablename__ = "shopify_products"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    store_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("shopify_stores.id", ondelete="CASCADE"))
+    shopify_id: Mapped[int | None] = mapped_column(BigInteger)
+    title: Mapped[str | None] = mapped_column(Text)
+    handle: Mapped[str | None] = mapped_column(Text)
+    price_min: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    price_max: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    image_url: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int | None] = mapped_column(Integer)
+    variants_count: Mapped[int | None] = mapped_column(Integer)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Signaux du radar
+    product_key: Mapped[str | None] = mapped_column(Text)
+    first_seen_at: Mapped[date | None] = mapped_column(Date)
+    last_seen_at: Mapped[date | None] = mapped_column(Date)
+    crawl_count: Mapped[int] = mapped_column(Integer, default=0)
+    featured_count: Mapped[int] = mapped_column(Integer, default=0)
+    variants_first: Mapped[int | None] = mapped_column(Integer)
+    winning_score: Mapped[int | None] = mapped_column(Integer)
+    confidence: Mapped[str | None] = mapped_column(Text)
+    africa_potential: Mapped[int | None] = mapped_column(Integer)
+    signals: Mapped[dict | None] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AIGeneration(Base):

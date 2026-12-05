@@ -32,6 +32,7 @@ from sqlalchemy import func, select
 from app.database import SessionLocal
 from app.models import Ad
 from worker.collector import collect_once, seed_demo, seed_products
+from worker.crawler import crawl_tracked_stores, rescore_products
 
 
 async def _heartbeat(session) -> None:
@@ -56,6 +57,19 @@ def _split(csv: str | None) -> list[str] | None:
 async def _run_once(args) -> None:
     async with SessionLocal() as session:
         await _heartbeat(session)
+
+        if args.crawl_stores:
+            stats = await crawl_tracked_stores(session, limit_stores=args.limit_stores)
+            print(stats.as_table())
+            scored = await rescore_products(session)
+            print(f"Scores recalculés pour {scored} produit(s).")
+            if stats.stores_total == 0:
+                print(
+                    "\n[!] Aucune boutique suivie. Ajoutez-en depuis la page "
+                    "Analyse Boutique (bouton « Suivre cette boutique »), ou "
+                    "directement en base via shopify_stores.is_tracked."
+                )
+            return
 
         if args.seed_products:
             stats = await seed_products(session)
@@ -107,6 +121,10 @@ def main() -> None:
                         help="insère annonces de démo + bibliothèque produits (sans token Meta)")
     parser.add_argument("--seed-products", action="store_true",
                         help="(ré)insère uniquement la bibliothèque produits curée")
+    parser.add_argument("--crawl-stores", action="store_true",
+                        help="parcourt les boutiques suivies et recalcule les scores (radar produits)")
+    parser.add_argument("--limit-stores", type=int, default=None,
+                        help="limite le nombre de boutiques parcourues (tests)")
     parser.add_argument("--source", choices=["api", "web", "auto"], default="auto",
                         help="source de données (défaut: auto)")
     parser.add_argument("--queries", help="requêtes séparées par des virgules (sinon: seeds)")
