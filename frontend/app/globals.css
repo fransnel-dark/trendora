@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink text-ink_text font-sans antialiased;
+}
+
+/* Dégradé "chaud" réutilisable pour les scores produits gagnants */
+.heat-gradient {
+  background-image: linear-gradient(135deg, theme(colors.heat1), theme(colors.heat2));
+}
+.heat-text {
+  background-image: linear-gradient(135deg, theme(colors.heat1), theme(colors.heat2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card {
+  @apply bg-surface border border-line rounded-2xl;
+}
+
+/* Scrollbar discrète */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { @apply bg-line rounded-full; }

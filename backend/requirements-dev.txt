@@ -1,0 +1,6 @@
+# Dépendances de développement / tests
+pytest==8.3.4
+pytest-asyncio==0.24.0
+
+# Monitoring optionnel (activé uniquement si SENTRY_DSN est défini)
+# sentry-sdk[fastapi]==2.20.0

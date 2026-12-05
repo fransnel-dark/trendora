@@ -1,0 +1,26 @@
+# --- Secrets (ne jamais versionner) ---
+.env
+.env.local
+.env.*.local
+*.pem
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+.vercel/
+
+# --- Système / éditeurs ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
