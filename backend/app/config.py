@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     openai_api_key: str = ""
     ai_provider: str = "anthropic"
-    ai_model: str = "claude-sonnet-4-6"
+    ai_model: str = "claude-sonnet-5-5"
 
     # Meta
     meta_access_token: str = ""
