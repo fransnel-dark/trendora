@@ -84,6 +84,20 @@ def _detect_theme(html: str) -> tuple[str | None, str | None]:
     return (name.group(1) if name else None, tid.group(1) if tid else None)
 
 
+def _detect_currency(html: str) -> str | None:
+    """Devise de la boutique, lue dans la page d'accueil.
+
+    Shopify expose `Shopify.currency = {"active":"XOF", ...}` dans le HTML.
+    Sans cette information, un prix en FCFA serait interprété comme des
+    dollars et fausserait complètement le signal prix du scoring.
+    """
+    m = re.search(r'Shopify\.currency\s*=\s*\{[^}]*"active"\s*:\s*"([A-Z]{3})"', html)
+    if m:
+        return m.group(1)
+    m = re.search(r'["\']currency["\']\s*:\s*["\']([A-Z]{3})["\']', html)
+    return m.group(1) if m else None
+
+
 def _parse_price(variants: list[dict]) -> tuple[float | None, float | None]:
     prices = [float(v["price"]) for v in variants if v.get("price")]
     return (min(prices), max(prices)) if prices else (None, None)
@@ -118,6 +132,7 @@ async def analyze_store(url: str) -> dict:
     html = home.text if home else ""
     theme_name, theme_id = _detect_theme(html)
     detected_apps = _detect_apps(html)
+    currency = _detect_currency(html)
 
     products = (products_resp.json().get("products", []) if products_resp else [])
     parsed = []
@@ -158,6 +173,7 @@ async def analyze_store(url: str) -> dict:
         "detected_apps": detected_apps,
         "product_count": len(parsed),
         "collections": collections,
+        "currency": currency,
         "best_sellers": best,
         "products": parsed,
     }

@@ -8,6 +8,7 @@ import { api, supabase } from "@/lib/api";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "▣" },
   { href: "/recherche", label: "Recherche Publicités", icon: "⌕" },
+  { href: "/radar", label: "Radar Produits", icon: "◎" },
   { href: "/produits-gagnants", label: "Produits Gagnants", icon: "▲" },
   { href: "/bibliotheque", label: "Bibliothèque", icon: "❏" },
   { href: "/analyse-boutique", label: "Analyse Boutique", icon: "◍" },

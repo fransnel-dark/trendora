@@ -195,3 +195,60 @@ class ProductDetailOut(BaseModel):
     ad_scripts: list[dict] = []              # [{angle, hook, probleme, solution, promesse, cta}]
     related_ads: list[AdOut] = []
     trend_score: int | None = None
+
+
+# ─────────────────────────── RADAR PRODUITS ───────────────────────────
+class TrackStoreRequest(BaseModel):
+    """Ajoute une boutique à l'annuaire suivi (ou la retire)."""
+    domain: str
+    country: str | None = None     # code ISO, ex. 'SN'
+    tracked: bool = True
+
+
+class TrackedStoreOut(BaseModel):
+    id: UUID
+    domain: str
+    store_name: str | None = None
+    country: str | None = None
+    is_tracked: bool
+    product_count: int | None = None
+    crawl_count: int = 0
+    last_crawled_at: datetime | None = None
+    detected_apps: list[str] = []
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RadarProductOut(BaseModel):
+    """Un produit repéré sur une boutique suivie."""
+    id: UUID
+    store_id: UUID
+    store_domain: str | None = None
+    store_country: str | None = None
+    title: str | None = None
+    handle: str | None = None
+    image_url: str | None = None
+    price_min: float | None = None
+    price_max: float | None = None
+    currency: str | None = None
+    variants_count: int | None = None
+    first_seen_at: date | None = None
+    last_seen_at: date | None = None
+    days_present: int = 0
+    crawl_count: int = 0
+    featured_count: int = 0
+    stores_count: int = 1
+    category: str | None = None
+    winning_score: int | None = None
+    confidence: str | None = None
+    africa_potential: int | None = None
+    explanation: str | None = None
+    is_new: bool = False
+    product_url: str | None = None
+
+
+class RadarSearchResponse(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    results: list[RadarProductOut]

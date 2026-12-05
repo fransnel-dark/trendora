@@ -5,10 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import require_store_quota
+from app.auth import get_current_user, require_store_quota
 from app.database import get_session
 from app.models import Profile, ShopifyStore
-from app.schemas import ShopifyAnalyzeRequest, ShopifyStoreOut
+from app.schemas import (
+    ShopifyAnalyzeRequest,
+    ShopifyStoreOut,
+    TrackedStoreOut,
+    TrackStoreRequest,
+)
 from app.services.shopify_analyzer import analyze_store, normalize_domain
 
 router = APIRouter(prefix="/shopify", tags=["shopify"])
@@ -46,6 +51,7 @@ async def analyze(
     store.store_name = data["store_name"]
     store.theme_name = data["theme_name"]
     store.theme_id = data["theme_id"]
+    store.currency = data.get("currency")
     store.detected_apps = data["detected_apps"]
     store.collections = data["collections"]
     store.product_count = data["product_count"]
@@ -55,3 +61,51 @@ async def analyze(
         session.add(store)
     await session.flush()
     return store
+
+
+@router.post("/track", response_model=TrackedStoreOut)
+async def track_store(
+    req: TrackStoreRequest,
+    user: Profile = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Ajoute (ou retire) une boutique de l'annuaire parcouru par le radar.
+
+    Ne consomme pas le quota d'analyses : suivre est un geste de
+    configuration, pas une analyse.
+    """
+    domain = normalize_domain(req.domain)
+    store = (
+        await session.execute(select(ShopifyStore).where(ShopifyStore.domain == domain))
+    ).scalar_one_or_none()
+
+    if store is None:
+        # Boutique jamais analysée : on crée une fiche minimale, le premier
+        # passage du worker la remplira (nom, devise, nombre de produits).
+        store = ShopifyStore(domain=domain)
+        session.add(store)
+
+    store.is_tracked = req.tracked
+    if req.country:
+        store.country = req.country.upper()
+    if req.tracked and store.tracked_at is None:
+        store.tracked_at = datetime.now(timezone.utc)
+
+    await session.flush()
+    return store
+
+
+@router.get("/tracked", response_model=list[TrackedStoreOut])
+async def list_tracked(
+    user: Profile = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """L'annuaire des boutiques suivies."""
+    rows = (
+        await session.execute(
+            select(ShopifyStore)
+            .where(ShopifyStore.is_tracked.is_(True))
+            .order_by(ShopifyStore.domain)
+        )
+    ).scalars().all()
+    return rows

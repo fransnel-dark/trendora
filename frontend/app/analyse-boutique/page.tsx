@@ -27,6 +27,8 @@ type Store = {
   collections: Collection[];
   best_sellers: Product[];
   analyzed_at?: string | null;
+  is_tracked?: boolean;
+  country?: string | null;
 };
 
 const nf = new Intl.NumberFormat("fr-FR");
@@ -168,6 +170,9 @@ export default function AnalyseBoutiquePage() {
               )}
             </div>
 
+            <TrackControl domain={store.domain} initialTracked={!!store.is_tracked}
+              initialCountry={store.country || ""} />
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
               <Stat label="Produits" value={store.product_count != null ? nf.format(store.product_count) : "—"} />
               <Stat label="Applications" value={String(store.detected_apps.length)} />
@@ -244,6 +249,72 @@ export default function AnalyseBoutiquePage() {
 }
 
 /* ---------------------------------------------------------------- */
+
+function TrackControl({
+  domain, initialTracked, initialCountry,
+}: {
+  domain: string; initialTracked: boolean; initialCountry: string;
+}) {
+  const [tracked, setTracked] = useState(initialTracked);
+  const [country, setCountry] = useState(initialCountry);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    const next = !tracked;
+    try {
+      await api("/shopify/track", {
+        method: "POST",
+        body: JSON.stringify({ domain, country: country || null, tracked: next }),
+      });
+      setTracked(next);
+    } catch (e: any) {
+      setError(e.message || "Impossible de modifier le suivi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+      <select
+        value={country}
+        onChange={(e) => setCountry(e.target.value)}
+        disabled={busy}
+        className="bg-ink border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-brand"
+      >
+        <option value="">Pays non précisé</option>
+        {TRACK_COUNTRIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+
+      <button
+        onClick={toggle}
+        disabled={busy}
+        className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
+          tracked ? "border border-good text-good" : "heat-gradient text-ink"
+        }`}
+      >
+        {busy ? "…" : tracked ? "✓ Suivie — cliquer pour retirer" : "Suivre cette boutique"}
+      </button>
+
+      <span className="text-xs text-muted">
+        {tracked
+          ? "Son catalogue sera relevé toutes les 6 h et alimentera le Radar Produits."
+          : "Ajoutez-la à l'annuaire pour détecter ses produits gagnants dans le temps."}
+      </span>
+
+      {error && <span className="text-xs text-heat2 w-full">{error}</span>}
+    </div>
+  );
+}
+
+const TRACK_COUNTRIES: [string, string][] = [
+  ["SN", "Sénégal"], ["CI", "Côte d'Ivoire"], ["CM", "Cameroun"], ["CG", "Congo"],
+  ["ML", "Mali"], ["BF", "Burkina Faso"], ["BJ", "Bénin"], ["TG", "Togo"],
+  ["GA", "Gabon"], ["MA", "Maroc"],
+];
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
