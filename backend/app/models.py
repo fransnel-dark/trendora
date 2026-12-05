@@ -116,6 +116,8 @@ class ShopifyStore(Base):
     raw: Mapped[dict | None] = mapped_column(JSONB)
     # Annuaire : boutiques parcourues périodiquement par le worker
     country: Mapped[str | None] = mapped_column(Text)
+    # 'shopify' | 'woocommerce' — le nom de la table est historique.
+    platform: Mapped[str] = mapped_column(Text, default="shopify")
     is_tracked: Mapped[bool] = mapped_column(Boolean, default=False)
     tracked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_crawled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -9,6 +9,8 @@ from app.auth import get_current_user, require_store_quota
 from app.database import get_session
 from app.models import Profile, ShopifyStore
 from app.schemas import (
+    BulkTrackRequest,
+    BulkTrackResponse,
     ShopifyAnalyzeRequest,
     ShopifyStoreOut,
     TrackedStoreOut,
@@ -109,3 +111,53 @@ async def list_tracked(
         )
     ).scalars().all()
     return rows
+
+
+@router.post("/track/bulk", response_model=BulkTrackResponse)
+async def track_stores_bulk(
+    req: BulkTrackRequest,
+    user: Profile = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Ajoute plusieurs boutiques d'un coup, depuis un bloc de texte collé.
+
+    La plateforme n'est pas détectée ici : la détection demande un appel
+    réseau par boutique et ferait traîner la requête. Le premier passage du
+    worker s'en charge, et corrige au passage les boutiques WooCommerce.
+    """
+    raw = req.domains.replace(",", "\n").replace(";", "\n").split("\n")
+    out = BulkTrackResponse()
+    seen: set[str] = set()
+
+    for line in raw:
+        line = line.strip()
+        if not line:
+            continue
+        domain = normalize_domain(line)
+        # Un domaine exploitable comporte au moins un point et pas d'espace.
+        if not domain or "." not in domain or " " in domain:
+            out.invalid.append(line)
+            continue
+        if domain in seen:
+            continue
+        seen.add(domain)
+
+        store = (
+            await session.execute(select(ShopifyStore).where(ShopifyStore.domain == domain))
+        ).scalar_one_or_none()
+
+        if store is not None and store.is_tracked:
+            out.already.append(domain)
+            continue
+
+        if store is None:
+            store = ShopifyStore(domain=domain)
+            session.add(store)
+        store.is_tracked = True
+        store.tracked_at = store.tracked_at or datetime.now(timezone.utc)
+        if req.country:
+            store.country = req.country.upper()
+        out.added.append(domain)
+
+    await session.flush()
+    return out

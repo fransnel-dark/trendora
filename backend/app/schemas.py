@@ -252,3 +252,20 @@ class RadarSearchResponse(BaseModel):
     page: int
     page_size: int
     results: list[RadarProductOut]
+
+
+class BulkTrackRequest(BaseModel):
+    """Ajout groupé : un bloc de texte collé, un domaine par ligne.
+
+    On accepte le copier-coller brut (retours à la ligne, virgules, URLs
+    complètes) plutôt que d'imposer un format : l'amorçage de l'annuaire
+    doit prendre une minute, pas dix.
+    """
+    domains: str
+    country: str | None = None
+
+
+class BulkTrackResponse(BaseModel):
+    added: list[str] = []        # nouvellement suivies
+    already: list[str] = []      # déjà dans l'annuaire
+    invalid: list[str] = []      # lignes inexploitables

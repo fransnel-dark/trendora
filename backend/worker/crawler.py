@@ -29,7 +29,7 @@ from app.services.product_scoring import (
     normalize_product_key,
     product_tokens,
 )
-from app.services.shopify_analyzer import fetch_catalog
+from app.services.store_catalog import fetch_catalog
 from worker.enrich import classify_category
 
 
@@ -68,7 +68,8 @@ async def _upsert_product(session: AsyncSession, store_id, item: dict, today: da
     values = {
         "id": uuid.uuid4(),
         "store_id": store_id,
-        "shopify_id": item.get("shopify_id"),
+        # Identifiant produit chez la plateforme (nom de colonne historique).
+        "shopify_id": item.get("external_id"),
         "title": item.get("title"),
         "handle": item.get("handle"),
         "price_min": item.get("price_min"),
@@ -120,7 +121,7 @@ async def crawl_tracked_stores(session: AsyncSession, limit_stores: int | None =
 
     for store in stores:
         try:
-            catalog = await fetch_catalog(store.domain)
+            catalog = await fetch_catalog(store.domain, store.platform)
         except Exception as exc:
             catalog = None
             stats.notes.append(f"{store.domain}: {type(exc).__name__}")
@@ -139,6 +140,10 @@ async def crawl_tracked_stores(session: AsyncSession, limit_stores: int | None =
             except Exception as exc:
                 stats.notes.append(f"upsert {store.domain}: {type(exc).__name__}")
 
+        # La plateforme peut avoir changé (migration Shopify <-> Woo).
+        store.platform = catalog["platform"]
+        if catalog.get("currency") and not store.currency:
+            store.currency = catalog["currency"]
         store.last_crawled_at = datetime.now(timezone.utc)
         store.crawl_count = (store.crawl_count or 0) + 1
         store.product_count = len(catalog["products"])

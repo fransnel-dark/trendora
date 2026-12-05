@@ -12,6 +12,7 @@ const NAV = [
   { href: "/produits-gagnants", label: "Produits Gagnants", icon: "▲" },
   { href: "/bibliotheque", label: "Bibliothèque", icon: "❏" },
   { href: "/analyse-boutique", label: "Analyse Boutique", icon: "◍" },
+  { href: "/boutiques", label: "Boutiques suivies", icon: "▦" },
   { href: "/ia-marketing", label: "IA Marketing", icon: "✦" },
   { href: "/historique-ia", label: "Historique IA", icon: "⟲" },
   { href: "/favoris", label: "Favoris", icon: "♥" },

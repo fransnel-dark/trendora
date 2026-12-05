@@ -147,6 +147,7 @@ create table if not exists shopify_stores (
   raw             jsonb,
   -- Annuaire : boutiques parcourues périodiquement par le worker
   country         text,
+  platform        text not null default 'shopify',   -- 'shopify' | 'woocommerce'
   is_tracked      boolean not null default false,
   tracked_at      timestamptz,
   last_crawled_at timestamptz,
@@ -183,6 +184,7 @@ create unique index if not exists uniq_store_product on shopify_products (store_
 create index if not exists idx_sp_score on shopify_products (winning_score desc nulls last);
 create index if not exists idx_sp_key on shopify_products (product_key);
 create index if not exists idx_stores_tracked on shopify_stores (is_tracked) where is_tracked;
+create index if not exists idx_stores_platform on shopify_stores (platform);
 create index if not exists idx_shopify_products_store on shopify_products (store_id);
 
 -- ----------------------------------------------------------------------------
