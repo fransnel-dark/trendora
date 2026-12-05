@@ -95,6 +95,12 @@ def searches_limit_for(plan_id: str) -> int:
     return plan["searches"]
 
 
+def store_analyses_limit_for(plan_id: str) -> int:
+    """Quota mensuel d'analyses de boutique du plan (-1 = illimité)."""
+    plan = PLANS.get(plan_id) or PLANS["free"]
+    return plan["store_analyses"]
+
+
 def apply_plan_to_profile(profile, plan_id: str) -> None:
     """Applique un plan au profil : enregistre le plan et relève la limite IA.
 

@@ -154,3 +154,16 @@ async def require_search_quota(user: Profile = Depends(get_current_user)) -> Pro
             f"Quota de recherches atteint ({limit}/mois). Passez à un plan supérieur.",
         )
     return user
+
+
+async def require_store_quota(user: Profile = Depends(get_current_user)) -> Profile:
+    """Garde-fou quota d'analyses de boutique : limite dérivée du plan (-1 = illimité)."""
+    from app.services.billing import store_analyses_limit_for
+
+    limit = store_analyses_limit_for(user.plan)
+    if limit != -1 and (user.store_analyses_used or 0) >= limit:
+        raise HTTPException(
+            status.HTTP_402_PAYMENT_REQUIRED,
+            f"Quota d'analyses de boutique atteint ({limit}/mois). Passez à un plan supérieur.",
+        )
+    return user

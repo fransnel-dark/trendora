@@ -48,6 +48,7 @@ async def subscription(user: Profile = Depends(get_current_user)):
         "ai_credits_limit": user.ai_credits_limit,
         "searches_used": user.searches_used or 0,
         "searches_limit": plan["searches"],          # -1 = illimité
+        "store_analyses_used": user.store_analyses_used or 0,
         "store_analyses_limit": plan["store_analyses"],
     }
 

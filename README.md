@@ -158,6 +158,8 @@ Sur Railway/Render, configurez un *Cron Job* qui lance `python -m worker.run --o
 | GET     | `/api/products/{id}`          | Fiche produit : angles, scripts, pubs similaires |
 | GET     | `/api/products/winning`       | Top des publicités au meilleur score         |
 | GET/POST/DELETE | `/api/favorites`      | Favoris (lister/joints, ajouter, retirer)    |
+| GET     | `/api/stats/overview`         | Chiffres du tableau de bord (volumes, gagnants, quotas) |
+| GET     | `/api/ai/history`             | Packs marketing déjà générés                 |
 | GET     | `/api/billing/plans` · `/billing/subscription` | Plans + abonnement/quotas       |
 | POST    | `/api/billing/checkout`       | Initialise un paiement Mobile Money (redirection) |
 | POST    | `/api/billing/webhook/{provider}` | Webhook signé → upgrade du plan          |

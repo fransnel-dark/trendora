@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import get_current_user
+from app.auth import require_store_quota
 from app.database import get_session
 from app.models import Profile, ShopifyStore
 from app.schemas import ShopifyAnalyzeRequest, ShopifyStoreOut
@@ -19,7 +19,7 @@ CACHE_TTL = timedelta(hours=24)
 @router.post("/analyze", response_model=ShopifyStoreOut)
 async def analyze(
     req: ShopifyAnalyzeRequest,
-    user: Profile = Depends(get_current_user),
+    user: Profile = Depends(require_store_quota),
     session: AsyncSession = Depends(get_session),
 ):
     domain = normalize_domain(req.url)
@@ -32,6 +32,10 @@ async def analyze(
         datetime.now(timezone.utc) - existing.analyzed_at < CACHE_TTL
     ):
         return existing
+
+    # Seule une analyse réelle décompte du quota : un résultat servi depuis
+    # le cache (ci-dessus) ne coûte rien à l'utilisateur.
+    user.store_analyses_used = (user.store_analyses_used or 0) + 1
 
     try:
         data = await analyze_store(req.url)

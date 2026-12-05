@@ -10,7 +10,7 @@ from app.auth import get_current_user
 from app.config import settings
 from app.logging_config import init_sentry, setup_logging
 from app.models import Profile
-from app.routers import ads, ai_marketing, billing, products, shopify
+from app.routers import ads, ai_marketing, billing, products, shopify, stats
 
 setup_logging()
 _sentry_active = init_sentry()
@@ -64,6 +64,7 @@ app.include_router(shopify.router, prefix="/api")
 app.include_router(ai_marketing.router, prefix="/api")
 app.include_router(products.router, prefix="/api")
 app.include_router(billing.router, prefix="/api")
+app.include_router(stats.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["system"])

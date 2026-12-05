@@ -45,6 +45,7 @@ class Profile(Base):
     ai_credits_used: Mapped[int] = mapped_column(Integer, default=0)
     ai_credits_limit: Mapped[int] = mapped_column(Integer, default=15)
     searches_used: Mapped[int] = mapped_column(Integer, default=0)
+    store_analyses_used: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

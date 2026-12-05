@@ -1,8 +1,9 @@
 """Endpoint IA Marketing : génère le pack et décrémente le quota."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import require_ai_credits
+from app.auth import get_current_user, require_ai_credits
 from app.database import get_session
 from app.models import AIGeneration, Product, Profile
 from app.schemas import AIMarketingRequest, AIMarketingResponse
@@ -61,3 +62,39 @@ async def marketing(
     user.ai_credits_used += 1
 
     return AIMarketingResponse(**data)
+
+
+@router.get("/history")
+async def history(
+    limit: int = Query(20, le=50),
+    user: Profile = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Packs marketing déjà générés par l'utilisateur, du plus récent au plus ancien.
+
+    Les générations étaient journalisées sans aucun moyen de les relire : un
+    utilisateur qui paie des crédits doit pouvoir retrouver ses packs.
+    """
+    rows = (
+        await session.execute(
+            select(AIGeneration)
+            .where(AIGeneration.user_id == user.id)
+            .order_by(AIGeneration.created_at.desc())
+            .limit(limit)
+        )
+    ).scalars().all()
+
+    return [
+        {
+            "id": str(r.id),
+            "created_at": r.created_at,
+            "model": r.model,
+            "tokens_used": r.tokens_used,
+            # Le nom du produit vient de la requête d'origine.
+            "product_name": (r.input or {}).get("product_name") or (r.output or {}).get("product"),
+            "target_country": (r.input or {}).get("target_country"),
+            "tone": (r.input or {}).get("tone"),
+            "pack": r.output,
+        }
+        for r in rows
+    ]

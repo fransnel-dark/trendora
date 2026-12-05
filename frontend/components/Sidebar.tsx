@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { supabase } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { api, supabase } from "@/lib/api";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "▣" },
@@ -11,13 +12,28 @@ const NAV = [
   { href: "/bibliotheque", label: "Bibliothèque", icon: "❏" },
   { href: "/analyse-boutique", label: "Analyse Boutique", icon: "◍" },
   { href: "/ia-marketing", label: "IA Marketing", icon: "✦" },
+  { href: "/historique-ia", label: "Historique IA", icon: "⟲" },
   { href: "/favoris", label: "Favoris", icon: "♥" },
   { href: "/parametres", label: "Paramètres", icon: "⚙" },
 ];
 
+type Sub = {
+  plan_name: string;
+  ai_credits_used: number;
+  ai_credits_limit: number;
+};
+
 export default function Sidebar() {
   const path = usePathname();
   const router = useRouter();
+  const [sub, setSub] = useState<Sub | null>(null);
+
+  // Quota réel du plan courant (remplace l'ancien affichage codé en dur).
+  useEffect(() => {
+    api<Sub>("/billing/subscription")
+      .then(setSub)
+      .catch(() => setSub(null)); // hors ligne ou session expirée : on masque le widget
+  }, []);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -52,10 +68,23 @@ export default function Sidebar() {
       </nav>
 
       <div className="mt-auto card p-3 text-xs text-muted">
-        <p className="text-ink_text mb-1">Plan Pro · 8/50 crédits IA</p>
-        <div className="h-1.5 w-full rounded-full bg-line overflow-hidden">
-          <div className="h-full heat-gradient" style={{ width: "16%" }} />
-        </div>
+        {sub ? (
+          <>
+            <p className="text-ink_text mb-1">
+              Plan {sub.plan_name} · {sub.ai_credits_used}/{sub.ai_credits_limit} crédits IA
+            </p>
+            <div className="h-1.5 w-full rounded-full bg-line overflow-hidden">
+              <div
+                className="h-full heat-gradient"
+                style={{
+                  width: `${Math.min(100, Math.round((sub.ai_credits_used / Math.max(1, sub.ai_credits_limit)) * 100))}%`,
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <p className="text-muted">Chargement du quota…</p>
+        )}
       </div>
 
       <button

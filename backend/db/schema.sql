@@ -41,8 +41,9 @@ create table if not exists profiles (
   -- Quota d'usage IA réinitialisé chaque mois (voir fonction reset_monthly_quota)
   ai_credits_used   integer not null default 0,
   ai_credits_limit  integer not null default 15,
-  -- Quota de recherches mensuel (limite dérivée du plan côté API)
-  searches_used     integer not null default 0,
+  -- Quotas mensuels (limites dérivées du plan côté API)
+  searches_used        integer not null default 0,
+  store_analyses_used  integer not null default 0,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
@@ -241,7 +242,7 @@ create trigger on_auth_user_created
 
 -- 3) Réinitialisation mensuelle des quotas (à appeler via cron Supabase)
 create or replace function reset_monthly_quota() returns void as $$
-begin update profiles set ai_credits_used = 0, searches_used = 0; end;
+begin update profiles set ai_credits_used = 0, searches_used = 0, store_analyses_used = 0; end;
 $$ language plpgsql;
 
 -- ============================================================================
