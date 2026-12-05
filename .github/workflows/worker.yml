@@ -4,7 +4,7 @@ name: Worker de collecte
 
 on:
   schedule:
-    - cron: "17 * * * *"   # toutes les heures (minute décalée pour éviter les pics)
+    - cron: "17 */6 * * *"   # toutes les 6 h (minute décalée pour éviter les pics de charge)
   workflow_dispatch:        # permet aussi un lancement manuel depuis l'onglet Actions
 
 jobs:
